@@ -1,0 +1,50 @@
+[project]
+name = "hireloop-backend"
+version = "0.1.0"
+description = "HireLoop — validated, compliance-native AI hiring loop (API)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.111",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0.30",
+    "pydantic[email]>=2.7",
+    "pydantic-settings>=2.3",
+    "aiosqlite>=0.20",
+    "greenlet>=3.0",
+    "pyjwt>=2.8",
+    "bcrypt>=4.1",
+    "httpx>=0.27",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+postgres = ["asyncpg>=0.29"]
+redis = ["redis>=5.0"]
+llm = ["openai>=1.30"]  # optional OpenAI fallback; Gemini uses httpx REST (no extra package)
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+    "alembic>=1.13",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# B008: FastAPI uses `Depends()` in argument defaults by design.
+ignore = ["B008"]

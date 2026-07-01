@@ -1,2 +1,67 @@
-version: '3'
-services: {}
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hireloop
+      POSTGRES_PASSWORD: hireloop
+      POSTGRES_DB: hireloop
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hireloop -d hireloop && psql -U hireloop -d hireloop -c 'SELECT 1'"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: ./backend
+    environment:
+      HIRELOOP_DATABASE_URL: postgresql+asyncpg://hireloop:hireloop@db:5432/hireloop
+      HIRELOOP_REDIS_URL: redis://redis:6379/0
+      HIRELOOP_CORS_ORIGINS: http://localhost:3000
+      HIRELOOP_AI_PROVIDER: heuristic
+      HIRELOOP_DEMO_MODE: "true"
+      HIRELOOP_PUBLIC_BASE_URL: http://localhost:3000
+      HIRELOOP_AUTONOMOUS_AGENT: "true"
+      HIRELOOP_AUTONOMOUS_AUTO_RUN: "true"
+      HIRELOOP_ENVIRONMENT: production
+      # CHANGE THIS to a long random value (e.g. `openssl rand -hex 32`) for real deploys.
+      HIRELOOP_SECRET_KEY: change-me-to-a-long-random-secret-value-32b+
+      # Schema is managed by Alembic migrations (run on container start).
+      HIRELOOP_AUTO_CREATE_TABLES: "false"
+      # Optional LLM + avatar providers (set in a local .env override — never commit keys):
+      # HIRELOOP_AI_PROVIDER: gemini
+      # HIRELOOP_GEMINI_API_KEY: your-gemini-api-key
+      # HIRELOOP_RECRUITER_AVATAR: lipsync
+      # HIRELOOP_DID_API_KEY: your-d-id-rest-key
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
